@@ -1,9 +1,9 @@
 {
     "name": "FunnelInsights",
     "description": "Define, track, and analyze visitor paths (funnels) towards a specific conversion goal or flow.",
-    "version": "3.0.48",
+    "version": "3.0.52",
     "require": {
-        "matomo": ">=5.0.0-b1",
+        "matomo": ">=5.0.0-b1,<7.0.0-b1",
         "php": ">=7.4.0"
     },
     "license": "MIT",

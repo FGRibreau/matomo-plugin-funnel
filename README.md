@@ -6,7 +6,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![PHP Version](https://img.shields.io/badge/php-%3E%3D7.4-8892BF.svg)](https://php.net/)
-[![Matomo Version](https://img.shields.io/badge/matomo-%3E%3D5.0.0-3152A0.svg)](https://matomo.org/)
+[![Matomo Version](https://img.shields.io/badge/matomo-5.x%20%7C%206.x-3152A0.svg)](https://matomo.org/)
 
 A powerful analytics plugin for [Matomo](https://matomo.org/) that enables you to define, track, and analyze visitor paths (funnels) towards conversion goals.
 
@@ -148,7 +148,7 @@ Before installing, ensure you have:
 
 | Requirement | Version |
 |-------------|---------|
-| Matomo | 5.0.0 or higher |
+| Matomo | 5.x or 6.x |
 | PHP | 7.4 or higher |
 | MySQL/MariaDB | 5.7+ / 10.3+ |
 
@@ -362,6 +362,13 @@ composer install
 
 # Or using composer
 composer test:unit
+```
+
+**Tests on the real Matomo classes** (period aggregation of the archive):
+
+```bash
+MATOMO_VERSION=6.0.0 ./scripts/setup-matomo.sh
+vendor/bin/phpunit --bootstrap tests/Matomo/bootstrap.php tests/Matomo
 ```
 
 **Integration Tests:**
