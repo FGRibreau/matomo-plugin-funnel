@@ -12,6 +12,9 @@ use Piwik\Metrics\Formatter;
 
 class Archiver extends AbstractArchiver
 {
+    /** Drop-off URLs kept per step, the most frequent first, in a day as in an aggregated period. */
+    const MAX_DROPOFF_URLS = 100;
+
     public function aggregateDayReport()
     {
         $idSite = $this->getProcessor()->getParams()->getSite()->getId();
@@ -180,9 +183,9 @@ class Archiver extends AbstractArchiver
                 // Add label column (step index as string)
                 $finalStats[$stepIdx]['label'] = (string)$stepIdx;
 
-                // Serialize dropoff_urls array to JSON
+                // Serialize the most frequent dropoff_urls to JSON
                 if (isset($stepData['dropoff_urls']) && is_array($stepData['dropoff_urls'])) {
-                    $finalStats[$stepIdx]['dropoff_urls'] = json_encode($stepData['dropoff_urls']);
+                    $finalStats[$stepIdx]['dropoff_urls'] = json_encode(self::topDropoffUrls($stepData['dropoff_urls']));
                 }
             }
 
@@ -199,12 +202,43 @@ class Archiver extends AbstractArchiver
         $dao = new FunnelConfig();
         $funnels = $dao->getAllForSite($idSite);
 
+        // Matomo sums every column by default: two JSON strings give 0, a string plus a number throws.
+        // Passed by reference, hence the variable.
+        $columnsAggregationOperation = array(
+            'dropoff_urls' => function ($thisValue, $valueToSum) {
+                $sum = self::decodeDropoffUrls($thisValue);
+                foreach (self::decodeDropoffUrls($valueToSum) as $url => $count) {
+                    $sum[$url] = (isset($sum[$url]) ? $sum[$url] : 0) + $count;
+                }
+                return json_encode(self::topDropoffUrls($sum));
+            },
+        );
+
         foreach ($funnels as $funnel) {
             if (!$funnel['active']) continue;
 
             $recordName = 'FunnelInsights_Funnel_' . $funnel['idfunnel'];
-            $this->getProcessor()->aggregateDataTableRecords($recordName);
+            $this->getProcessor()->aggregateDataTableRecords($recordName, null, null, null, $columnsAggregationOperation);
         }
+    }
+
+    /**
+     * A JSON string becomes its URL counts; 0 (a period aggregated before this rule), false, null
+     * and '' become no URL.
+     */
+    private static function decodeDropoffUrls($value)
+    {
+        if (!is_string($value) || $value === '') {
+            return array();
+        }
+        $decoded = json_decode($value, true);
+        return is_array($decoded) ? $decoded : array();
+    }
+
+    private static function topDropoffUrls(array $counts)
+    {
+        arsort($counts);
+        return array_slice($counts, 0, self::MAX_DROPOFF_URLS, true);
     }
     
     private function calculateFunnelMetrics($funnel, $visits, $matcher, $conversions = array())

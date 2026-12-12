@@ -56,9 +56,39 @@ jobs:
       - name: Run Unit Tests
         run: vendor/bin/phpunit tests/Unit/PluginVersionTest.php tests/Unit/Vue3CompatibilityTest.php
 
+  matomo-tests:
+    name: Tests on Matomo 6.0.0
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, intl, gd, pdo_mysql
+          tools: composer:v2
+
+      - name: Cache Matomo
+        uses: actions/cache@v4
+        with:
+          path: .matomo
+          key: matomo-6.0.0-${{ hashFiles('scripts/setup-matomo.sh') }}
+
+      - name: Install Matomo 6.0.0
+        run: MATOMO_VERSION=6.0.0 ./scripts/setup-matomo.sh
+
+      - name: Install Dependencies
+        run: composer update --prefer-dist --no-progress
+
+      - name: Run Tests on the real Matomo classes
+        run: vendor/bin/phpunit --bootstrap tests/Matomo/bootstrap.php tests/Matomo
+
   e2e-tests:
     name: E2E Tests
-    runs-on: ubuntu-latest
+    # Playwright 1.57 has no browser build for ubuntu-latest (26.04): pinned to the last supported release.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
